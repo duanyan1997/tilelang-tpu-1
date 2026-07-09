@@ -130,36 +130,8 @@ def test_fused_mlp(name, M, hidden, intermediate, blocksize=128):
     return passed
 
 
-if __name__ == "__main__":
-    all_passed = True
-
-    # Stage 1: Tiny (single-tile safety check)
-    # hidden=128, intermediate=128 → block_N=block_D=128, block_K=128
-    if not test_fused_mlp("Stage 1: Tiny", M=4, hidden=128, intermediate=128):
-        all_passed = False
-        print("\n!!! STAGE 1 FAILED — stopping !!!")
-        exit(1)
-
-    # Stage 2: Small multi-K (hidden > block_K)
-    if not test_fused_mlp("Stage 2: Small multi-K", M=16, hidden=256, intermediate=128):
-        all_passed = False
-
-    # Stage 3: Medium multi-N (intermediate > block_N)
-    if not test_fused_mlp("Stage 3: Medium multi-N", M=32, hidden=128, intermediate=256):
-        all_passed = False
-
-    # Stage 4: Multi-tile K and N (reduced intermediate to avoid fp16 overflow)
-    if not test_fused_mlp("Stage 4: Multi-NK", M=16, hidden=256, intermediate=256):
-        all_passed = False
-
-    # Stage 5: Large multi-tile
-    if not test_fused_mlp("Stage 5: Large", M=32, hidden=256, intermediate=256):
-        all_passed = False
-
-    if all_passed:
-        print("\n" + "=" * 60)
-        print("ALL CMODEL TESTS PASSED")
-        print("=" * 60)
-    else:
-        print("\n!!! SOME TESTS FAILED !!!")
-        exit(1)
+# 运行入口已统一到 run_mlp.py
+# 用法:
+#   python run_mlp.py --mode cmodel --preset all       # 跑全部 cmodel 测试
+#   python run_mlp.py --mode cmodel -M 4 -H 128 -I 128 # 自定义参数
+# 本文件保留所有函数，供 run_mlp.py import 使用

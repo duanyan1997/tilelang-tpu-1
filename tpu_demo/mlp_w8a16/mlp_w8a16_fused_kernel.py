@@ -20,6 +20,11 @@ Buffer layout (8×fp32 + 3×fp16 + 2 fixed = 13 buffers, ~189KB at block_M=32):
   fp16: A_shared, W_shared, down_out
   (act_fp16 reused from A_shared, down_temp reused from C_temp, ones elided
    via ppl_add_C)
+
+SiLU steps (8+4=12): backup → negate → [upper-bound] → exp → add → div → mul → min/max clamp
+  vs PPL swi_glu (20 steps): backup → negate → [lower-bound] → mul*log2(e) → floor →
+  mul*ln(2) → sub → cast→clamp→add→taylor→mul → add → [tunable]div → mul
+  → 12 vs 20 ops: TileLang saves 8 ops/tile by using hardware exp instead of taylor series.
 """
 
 import tilelang.language as T
@@ -136,7 +141,13 @@ def mlp_w8a16_fused_kernel(
                 T.ppl_copy(gate_accum, C_temp)
                 # Step 2: exp_work0 = -gate
                 T.ppl_mul_C(exp_work0, gate_accum, T.float32(-1.0))
-                # Step 3: exp_work0 = exp2(-gate), scratch: exp_work1+gate_accum
+                # Step 2b: Prevent fp32 overflow in exp.
+                # For gate < -88.72, -gate > 88.72, e^(-gate) > 3.4e+38
+                # which overflows fp32. Clamp -gate to 88.72 = ln(FLT_MAX).
+                # exp_work1 is free (not yet used in this loop iteration).
+                T.ppl_fill(exp_work1, T.float32(88.72))
+                T.ppl_min(exp_work0, exp_work0, exp_work1)
+                # Step 3: exp_work0 = exp(-gate), scratch: exp_work1+gate_accum
                 T.ppl_exp2(exp_work0, exp_work1, gate_accum, exp_coeff, exp_table)
                 # Step 4: exp_work1 = exp(-gate) + 1  (ppl_add_C replaces ones buffer)
                 T.ppl_add_C(exp_work1, exp_work0, T.float32(1.0))

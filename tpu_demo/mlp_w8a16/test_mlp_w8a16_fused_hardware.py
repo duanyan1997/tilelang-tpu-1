@@ -129,36 +129,8 @@ def test_fused_mlp_hw(name, M, hidden, intermediate, blocksize=128):
     return passed
 
 
-if __name__ == "__main__":
-    # Ensure PPL_PROJECT_ROOT is set
-    if not os.environ.get("PPL_PROJECT_ROOT"):
-        os.environ["PPL_PROJECT_ROOT"] = "/home/tilelanguser12/ppl_v1.4.195-geb2acdd0-20250220"
-        print(f"Set PPL_PROJECT_ROOT={os.environ['PPL_PROJECT_ROOT']}")
-
-    all_passed = True
-
-    # Stage 1: Tiny decode (M=1, safety check)
-    # Use matching hidden=intermediate=64 so block_D=block_N=64
-    if not test_fused_mlp_hw("Stage 1: Decode M=1", M=1, hidden=64, intermediate=64):
-        all_passed = False
-        print("\n!!! STAGE 1 (Decode) FAILED !!!")
-
-    # Stage 2: Small M=4
-    if not test_fused_mlp_hw("Stage 2: Small M=4", M=4, hidden=128, intermediate=128):
-        all_passed = False
-
-    # Stage 3: Medium
-    if not test_fused_mlp_hw("Stage 3: Medium M=16", M=16, hidden=256, intermediate=256):
-        all_passed = False
-
-    # Stage 4: Multi-tile D and K (reduced to avoid fp16 overflow in ref)
-    if not test_fused_mlp_hw("Stage 4: Multi-DK M=16", M=16, hidden=256, intermediate=128):
-        all_passed = False
-
-    if all_passed:
-        print("\n" + "=" * 60)
-        print("ALL HARDWARE TESTS PASSED")
-        print("=" * 60)
-    else:
-        print("\n!!! SOME HARDWARE TESTS FAILED !!!")
-        exit(1)
+# 运行入口已统一到 run_mlp.py
+# 用法:
+#   python run_mlp.py --mode pcie --preset all        # 跑全部实卡测试
+#   python run_mlp.py --mode pcie -M 1 -H 64 -I 64    # 自定义参数
+# 本文件保留所有函数，供 run_mlp.py import 使用

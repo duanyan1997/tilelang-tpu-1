@@ -99,3 +99,13 @@ tilelang/jit/adapter/cython/.cycache
 /src/tl_templates/tpu/libkernel.so
 /src/tl_templates/tpu/main.cpp
 /src/tl_templates/tpu/main.so
+
+# Deliverable & presentation files (not for PR)
+*.ppt
+*.pptx
+*.pdf
+deliverable/
+
+# Compilation artifacts
+*.so
+*.pyd
